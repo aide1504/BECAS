@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Gestión de Becas</title>
+    <!-- Tailwind CSS CDN (Minimalista y Funcional) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <style>
+        .modal { transition: opacity 0.25s ease; }
+        body.modal-active { overflow-x: hidden; overflow-y: hidden !important; }
+        /* Animaciones para UX Premium */
+        tr { transition: background-color 0.2s ease; }
+        .btn-animate { transition: transform 0.1s ease, background-color 0.2s ease; }
+        .btn-animate:active { transform: scale(0.95); }
+    </style>
+</head>
+<body class="bg-gray-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+    
+    <!-- Navbar -->
+    <nav class="bg-gradient-to-r from-blue-700 to-indigo-800 text-white shadow-lg border-b border-indigo-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fas fa-graduation-cap text-3xl mr-3 text-yellow-300"></i>
+                    <span class="font-extrabold text-2xl tracking-tight">Admin<span class="font-light">Becas</span></span>
+                </div>
+                <div>
+                    <span class="text-xs font-semibold bg-green-500 text-white py-1.5 px-3 rounded-full shadow border border-green-600">
+                        <i class="fas fa-shield-alt mr-1"></i> Protegido HAProxy
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+            <!-- Header Tabla -->
+            <div class="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800 tracking-tight">Catálogo de Becas</h2>
+                    <p class="text-sm text-gray-500 mt-1">Gestione las ofertas académicas disponibles.</p>
+                </div>
+                <button onclick="abrirModal()" class="btn-animate bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                    <i class="fas fa-plus mr-2"></i> Nuevo Registro
+                </button>
+            </div>
+            
+            <!-- Contenedor Tabla -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-100/70">
+                        <tr>
+                            <th scope="col" class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">ID</th>
+                            <th scope="col" class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Programa</th>
+                            <th scope="col" class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Vigencia</th>
+                            <th scope="col" class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Plazas</th>
+                            <th scope="col" class="px-8 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Apoyo Económico</th>
+                            <th scope="col" class="px-8 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-cuerpo" class="bg-white divide-y divide-gray-100">
+                        <!-- Carga dinámica -->
+                        <tr><td colspan="6" class="px-8 py-8 text-center text-gray-500"><i class="fas fa-circle-notch fa-spin text-2xl text-blue-500 mb-2"></i><br>Cargando información...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal Dinámico (Crear/Editar) -->
+    <div id="modal-crud" class="modal opacity-0 pointer-events-none fixed w-full h-full top-0 left-0 flex items-center justify-center z-50 backdrop-blur-sm">
+        <div class="modal-overlay absolute w-full h-full bg-slate-900 opacity-60" onclick="cerrarModal()"></div>
+        
+        <div class="modal-container bg-white w-11/12 md:max-w-xl mx-auto rounded-xl shadow-2xl z-50 overflow-y-auto transform transition-all">
+            <div class="modal-content py-6 px-8 text-left">
+                <!-- Título -->
+                <div class="flex justify-between items-center pb-4 border-b border-gray-100">
+                    <h3 class="text-2xl font-bold text-slate-800" id="modal-titulo">Nueva Beca</h3>
+                    <div class="modal-close cursor-pointer text-gray-400 hover:text-red-500 transition-colors" onclick="cerrarModal()">
+                        <i class="fas fa-times text-2xl"></i>
+                    </div>
+                </div>
+
+                <!-- Formulario -->
+                <form id="formulario-beca" class="mt-6 space-y-5">
+                    <input type="hidden" id="registro-id">
+                    
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1" for="nombre">Nombre del Programa</label>
+                        <input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all" id="nombre" type="text" placeholder="Ej: Beca Excelencia Nacional" required>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1" for="duracion">Duración (Cantidad)</label>
+                            <input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" id="duracion" type="number" min="1" placeholder="Ej: 12" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1" for="unidad">Plazo (Unidad)</label>
+                            <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white" id="unidad" required>
+                                <option value="Meses">Meses</option>
+                                <option value="Semestres">Semestres</option>
+                                <option value="Años">Años</option>
+                                <option value="Única Vez">Única Vez</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1" for="plazas">Cupos / Plazas</label>
+                            <input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" id="plazas" type="number" min="1" placeholder="Ej: 50" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1" for="monto">Monto de Pago ($)</label>
+                            <input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" id="monto" type="number" step="100" min="0" placeholder="Ej: 1500.00" required>
+                        </div>
+                    </div>
+
+                    <!-- Footer Modal -->
+                    <div class="flex justify-end pt-5 mt-2 border-t border-gray-100">
+                        <button type="button" onclick="cerrarModal()" class="btn-animate px-5 py-2.5 bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium rounded-lg mr-3">Cancelar</button>
+                        <button type="submit" class="btn-animate px-5 py-2.5 bg-blue-600 text-white hover:bg-blue-700 font-medium rounded-lg shadow-md flex items-center">
+                            <i class="fas fa-save mr-2"></i> Guardar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alertas (Toasts) -->
+    <div id="toast" class="fixed bottom-6 right-6 transform transition-all duration-300 translate-y-24 opacity-0 flex items-center p-4 rounded-lg shadow-xl z-50 text-white min-w-[300px]">
+        <div id="toast-icon-wrapper" class="rounded-full w-8 h-8 flex items-center justify-center mr-3 bg-white/20">
+            <i id="toast-icon" class="fas fa-check"></i>
+        </div>
+        <div class="flex flex-col">
+            <span id="toast-title" class="font-bold text-sm">Éxito</span>
+            <span id="toast-msj" class="text-sm opacity-90">Operación exitosa</span>
+        </div>
+    </div>
+
+    <script>
+        const API = '/api/becas';
+        
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', cargarDatos);
+
+        async function cargarDatos() {
+            try {
+                const res = await fetch(API);
+                if (!res.ok) throw new Error('Servidor inalcanzable');
+                const datos = await res.json();
+                renderizar(datos);
+            } catch (err) {
+                mostrarAlerta('Error de Base de Datos', err.message, 'error');
+                document.getElementById('tabla-cuerpo').innerHTML = `
+                    <tr><td colspan="6" class="px-8 py-8 text-center bg-red-50 text-red-600 rounded-lg">
+                    <i class="fas fa-exclamation-triangle mr-2 text-xl"></i> El backend rechazó la conexión o está apagado.</td></tr>
+                `;
+            }
+        }
+
+        function renderizar(data) {
+            const tbody = document.getElementById('tabla-cuerpo');
+            tbody.innerHTML = '';
+            
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-8 py-8 text-center text-gray-400 font-medium">No se encontraron registros en el sistema.</td></tr>`;
+                return;
+            }
+
+            data.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-blue-50/50 group';
+                tr.innerHTML = `
+                    <td class="px-8 py-5 whitespace-nowrap text-sm font-semibold text-slate-800">#${item.BECAS_ID}</td>
+                    <td class="px-8 py-5 whitespace-nowrap">
+                        <div class="text-sm font-bold text-slate-900">${item.NOMBRE}</div>
+                    </td>
+                    <td class="px-8 py-5 whitespace-nowrap">
+                        <span class="px-2.5 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                            ${item.DURACION} ${item.UNIDAD_DURACION}
+                        </span>
+                    </td>
+                    <td class="px-8 py-5 whitespace-nowrap text-sm text-slate-600 font-medium">${item.NUMERO_PLAZAS} vacantes</td>
+                    <td class="px-8 py-5 whitespace-nowrap text-sm text-green-700 font-bold tracking-wide">
+                        $${Number(item.MONTO_PAGO).toLocaleString(undefined, {minimumFractionDigits: 2})} MXN
+                    </td>
+                    <td class="px-8 py-5 whitespace-nowrap text-right text-sm">
+                        <button onclick="editarRegistro(${item.BECAS_ID})" class="text-gray-400 group-hover:text-blue-600 hover:text-blue-800 mr-4 transition-colors" title="Editar">
+                            <i class="fas fa-edit text-lg"></i>
+                        </button>
+                        <button onclick="eliminarRegistro(${item.BECAS_ID})" class="text-gray-400 group-hover:text-red-500 hover:text-red-700 transition-colors" title="Eliminar">
+                            <i class="fas fa-trash-alt text-lg"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // --- Evento de ENVÍO (Submit Form) ---
+        document.getElementById('formulario-beca').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('registro-id').value;
+            const payload = {
+                NOMBRE: document.getElementById('nombre').value,
+                DURACION: document.getElementById('duracion').value,
+                UNIDAD_DURACION: document.getElementById('unidad').value,
+                NUMERO_PLAZAS: document.getElementById('plazas').value,
+                MONTO_PAGO: document.getElementById('monto').value
+            };
+
+            try {
+                const p = id ? fetch(`${API}/${id}`, { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) }) 
+                             : fetch(API, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
+                
+                const res = await p;
+                const data = await res.json();
+                
+                if (!res.ok) throw new Error(data.message || 'Error en la petición');
+                
+                mostrarAlerta('Completado', data.message, 'success');
+                cerrarModal();
+                cargarDatos();
+            } catch (error) {
+                mostrarAlerta('Violación de Regla', error.message, 'error');
+            }
+        });
+
+        // --- Cargar Editar ---
+        async function editarRegistro(id) {
+            try {
+                const res = await fetch(`${API}/${id}`);
+                if (!res.ok) throw new Error('Dato inexistente');
+                const dato = await res.json();
+                
+                document.getElementById('registro-id').value = dato.BECAS_ID;
+                document.getElementById('nombre').value = dato.NOMBRE;
+                document.getElementById('duracion').value = dato.DURACION;
+                document.getElementById('unidad').value = dato.UNIDAD_DURACION;
+                document.getElementById('plazas').value = dato.NUMERO_PLAZAS;
+                document.getElementById('monto').value = dato.MONTO_PAGO;
+                
+                document.getElementById('modal-titulo').innerText = 'Actualizar Información';
+                document.getElementById('modal-crud').classList.remove('opacity-0', 'pointer-events-none');
+                document.body.classList.add('modal-active');
+            } catch (error) {
+                mostrarAlerta('Fallo de Consultas', error.message, 'error');
+            }
+        }
+
+        // --- Eliminar ---
+        async function eliminarRegistro(id) {
+            if (!confirm('¿Desea borrar permanentemente este registro?')) return;
+            
+            try {
+                const res = await fetch(`${API}/${id}`, { method: 'DELETE' });
+                const json = await res.json();
+                
+                if (!res.ok) throw new Error(json.message);
+                
+                mostrarAlerta('Eliminado', 'La beca fue removida con éxito.', 'success');
+                cargarDatos();
+            } catch (error) {
+                mostrarAlerta('Protección de BD', error.message, 'error');
+            }
+        }
+
+        // --- Lógica del Sistema UI ---
+        function abrirModal() {
+            document.getElementById('formulario-beca').reset();
+            document.getElementById('registro-id').value = '';
+            document.getElementById('modal-titulo').innerText = 'Registrar Beca';
+            document.getElementById('modal-crud').classList.remove('opacity-0', 'pointer-events-none');
+            document.body.classList.add('modal-active');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modal-crud').classList.add('opacity-0', 'pointer-events-none');
+            document.body.classList.remove('modal-active');
+        }
+
+        let toastTimeout;
+        function mostrarAlerta(titulo, mensaje, tipo) {
+            const toast = document.getElementById('toast');
+            toast.className = `fixed bottom-6 right-6 transform transition-all duration-300 flex items-center p-4 rounded-xl shadow-2xl z-50 text-white min-w-[300px] ${
+                tipo === 'error' ? 'bg-red-600' : 'bg-green-600'
+            }`;
+            
+            document.getElementById('toast-icon').className = tipo === 'error' ? 'fas fa-exclamation-triangle' : 'fas fa-check';
+            document.getElementById('toast-title').innerText = titulo;
+            document.getElementById('toast-msj').innerText = mensaje;
+
+            clearTimeout(toastTimeout);
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 4000);
+        }
+    </script>
+</body>
+</html>
